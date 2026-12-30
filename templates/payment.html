@@ -1,52 +1,79 @@
 {% extends "base.html" %}
 
 {% block title %}
-Make Payment | Smart Traffic Violation Logger
+Pay {{ violation.challan_code }} | Smart Traffic Violation Logger
 {% endblock %}
 
 {% block content %}
 <div class="app-container public-page">
-    <section class="public-card">
+    <section class="public-card reveal">
         <header class="public-header">
-            <div class="public-kicker">Citizen Payment</div>
-            <h1 class="public-title">Pay Traffic Challan</h1>
-            <p class="public-subtitle">Review the amount and confirm the payment.</p>
+            <div class="public-header-flex">
+                <div>
+                    <div class="public-kicker">Citizen Checkout</div>
+                    <h1 class="public-title">Pay Traffic Challan</h1>
+                    <p class="public-subtitle">Select a simulated payment method and confirm settlement.</p>
+                </div>
+                <span class="challan-ref-badge">{{ violation.challan_code }}</span>
+            </div>
         </header>
 
         <div class="public-body">
-            <div class="public-challan">
-                Challan <strong>#{{ "%04d"|format(violation.id) }}</strong>
-            </div>
-
             <div class="public-details">
                 <div class="public-row">
                     <span class="public-label">Vehicle Number</span>
-                    <span class="public-value">{{ violation.vehicle_number }}</span>
+                    <span class="plate-badge compact">
+                        <span class="plate-ind">IND</span>
+                        <span class="plate-text">{{ format_plate(violation.vehicle_number) }}</span>
+                    </span>
                 </div>
                 <div class="public-row">
                     <span class="public-label">Violation</span>
                     <span class="public-value">{{ violation.violation_type }}</span>
                 </div>
                 <div class="public-row">
-                    <span class="public-label">Fine Amount</span>
-                    <span class="public-value">₹{{ "%.2f"|format(violation.fine_amount) }}</span>
+                    <span class="public-label">Location</span>
+                    <span class="public-value">{{ violation.location }}</span>
                 </div>
                 <div class="public-row">
-                    <span class="public-label">Current Status</span>
-                    <span class="public-value">Unpaid</span>
-                </div>
-            </div>
-
-            <div class="payment-note">
-                <i class="bi bi-info-circle"></i>
-                <div>
-                    <strong>Demo payment mode</strong>
-                    <p>This project simulates payment confirmation and does not process a live payment gateway transaction.</p>
+                    <span class="public-label">Total Payable</span>
+                    <span class="public-value fine-highlight tabular-num">₹{{ "{:,.2f}".format(violation.fine_amount) }}</span>
                 </div>
             </div>
 
             <form method="POST" action="{{ url_for('make_payment', violation_id=violation.id) }}" class="payment-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="payment_confirmation" value="confirm">
+
+                <div class="payment-method-group">
+                    <div class="form-label mb-2">Choose Payment Method</div>
+                    <div class="payment-method-grid">
+                        {% for method in payment_methods %}
+                            <label class="payment-method-card">
+                                <input
+                                    type="radio"
+                                    name="payment_method"
+                                    value="{{ method.id }}"
+                                    {% if loop.first %}checked{% endif %}
+                                >
+                                <span class="pm-icon"><i class="bi {{ method.icon }}"></i></span>
+                                <span class="pm-copy">
+                                    <strong>{{ method.label }}</strong>
+                                    <small>{{ method.hint }}</small>
+                                </span>
+                                <span class="pm-check"><i class="bi bi-check-circle-fill"></i></span>
+                            </label>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="payment-note">
+                    <i class="bi bi-info-circle-fill"></i>
+                    <div>
+                        <strong>Demo payment environment</strong>
+                        <p>No real bank account or card is charged. Confirming updates the challan status to <strong>Paid</strong> and logs a simulated receipt timestamp.</p>
+                    </div>
+                </div>
 
                 <div class="form-actions justify-end">
                     <a href="{{ url_for('public_status', violation_id=violation.id) }}" class="btn-app-secondary">
@@ -54,8 +81,8 @@ Make Payment | Smart Traffic Violation Logger
                         Cancel
                     </a>
                     <button type="submit" class="btn-app-primary">
-                        <i class="bi bi-check2-circle"></i>
-                        Confirm Payment
+                        <i class="bi bi-shield-check"></i>
+                        Confirm &amp; Pay ₹{{ "{:,.2f}".format(violation.fine_amount) }}
                     </button>
                 </div>
             </form>

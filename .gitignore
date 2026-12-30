@@ -1,4 +1,4 @@
-﻿# Python
+# Python
 __pycache__/
 *.py[cod]
 
@@ -13,8 +13,13 @@ instance/
 
 # Environment variables
 .env
+.env.*
+!.env.example
 
-# Generated QR codes
+# Vercel
+.vercel/
+
+# Generated QR codes (now served in-memory)
 static/qrcodes/*.png
 
 # OS files

@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}
+{{ code }} {{ title }} | Smart Traffic Violation Logger
+{% endblock %}
+
+{% block content %}
+<div class="app-container error-page">
+    <section class="error-card reveal">
+        <div class="error-code">{{ code }}</div>
+        <h1 class="error-title">{{ title }}</h1>
+        <p class="error-message">{{ message }}</p>
+        <div class="error-actions">
+            <a href="{{ url_for('index') }}" class="btn-app-primary">
+                <i class="bi bi-house-door"></i>
+                Return Home
+            </a>
+            <a href="{{ url_for('check_violation') }}" class="btn-app-secondary">
+                <i class="bi bi-search"></i>
+                Check Challan
+            </a>
+        </div>
+    </section>
+</div>
+{% endblock %}

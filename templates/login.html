@@ -6,57 +6,83 @@ Officer Login | Smart Traffic Violation Logger
 
 {% block content %}
 <div class="app-container auth-page">
-    <div class="auth-wrap">
+    <div class="auth-wrap reveal">
         <section class="auth-card" aria-label="Officer login form">
             <header class="auth-header">
-                <div class="auth-kicker">Officer Access</div>
-                <h1 class="auth-title">Officer Login</h1>
-                <p class="auth-description">Sign in to manage traffic violation records.</p>
+                <div class="auth-kicker">
+                    <i class="bi bi-shield-lock-fill"></i>
+                    Authorized Access
+                </div>
+                <h1 class="auth-title">Officer Sign In</h1>
+                <p class="auth-description">Authenticate to issue challans, inspect analytics, and manage enforcement records.</p>
             </header>
 
             <div class="auth-body">
                 <form method="POST" action="{{ url_for('login') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="next" value="{{ next_page or '' }}">
 
                     <div class="field-group">
                         <label for="username" class="form-label">Username</label>
-                        <input
-                            type="text"
-                            id="username"
-                            name="username"
-                            class="form-control"
-                            placeholder="Enter username"
-                            autocomplete="username"
-                            required
-                            autofocus
-                        >
+                        <div class="input-with-icon">
+                            <i class="bi bi-person"></i>
+                            <input
+                                type="text"
+                                id="username"
+                                name="username"
+                                class="form-control"
+                                value="{{ entered_username or '' }}"
+                                placeholder="Enter officer username"
+                                autocomplete="username"
+                                required
+                                autofocus
+                            >
+                        </div>
                     </div>
 
                     <div class="field-group">
                         <label for="password" class="form-label">Password</label>
-                        <input
-                            type="password"
-                            id="password"
-                            name="password"
-                            class="form-control"
-                            placeholder="Enter password"
-                            autocomplete="current-password"
-                            required
-                        >
+                        <div class="input-with-icon">
+                            <i class="bi bi-key"></i>
+                            <input
+                                type="password"
+                                id="password"
+                                name="password"
+                                class="form-control"
+                                placeholder="Enter password"
+                                autocomplete="current-password"
+                                required
+                            >
+                            <button type="button" class="password-toggle" data-toggle-password="password" aria-label="Show password">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
                     </div>
 
                     <button type="submit" class="auth-submit">
                         <i class="bi bi-box-arrow-in-right"></i>
-                        Sign In
+                        Sign In to Dashboard
                     </button>
+
+                    <div class="auth-hint-box">
+                        <span class="auth-hint-label">Default demo credentials</span>
+                        <code>trafficadmin</code> / <code>Traffic@123</code>
+                    </div>
 
                     <div class="auth-note">
                         <i class="bi bi-shield-check"></i>
-                        Officer authentication is required for adding and managing violation records.
+                        Protected with CSRF tokens, hashed passwords, and HttpOnly session cookies.
                     </div>
                 </form>
             </div>
         </section>
+
+        <div class="auth-footer-link">
+            <a href="{{ url_for('check_violation') }}">
+                <i class="bi bi-arrow-left"></i>
+                Looking to pay a fine? Go to Public Verification
+            </a>
+        </div>
     </div>
 </div>
 {% endblock %}

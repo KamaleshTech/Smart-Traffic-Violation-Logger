@@ -1,98 +1,155 @@
 {% extends "base.html" %}
 
 {% block title %}
-Digital Challan #{{ violation.id }} | Smart Traffic Violation Logger
+Digital Challan {{ violation.challan_code }} | Smart Traffic Violation Logger
 {% endblock %}
 
 {% block content %}
 <div class="app-container challan-page">
-    <article class="challan-document">
+    <div class="challan-toolbar no-print reveal">
+        <a href="{{ url_for('history') }}" class="btn-app-secondary small-btn">
+            <i class="bi bi-arrow-left"></i>
+            Back to Records
+        </a>
+        <div class="challan-toolbar-right">
+            <button type="button" class="btn-app-secondary small-btn" data-copy-text="{{ public_verify_url }}">
+                <i class="bi bi-link-45deg"></i>
+                <span>Copy Verify Link</span>
+            </button>
+            <a href="{{ qr_download_url }}" class="btn-app-secondary small-btn">
+                <i class="bi bi-download"></i>
+                <span>Download QR</span>
+            </a>
+            <a href="{{ url_for('public_status', violation_id=violation.id) }}" class="btn-app-secondary small-btn" target="_blank" rel="noopener">
+                <i class="bi bi-box-arrow-up-right"></i>
+                <span>Public Page</span>
+            </a>
+            <button type="button" class="btn-app-primary small-btn" onclick="window.print()">
+                <i class="bi bi-printer"></i>
+                <span>Print / PDF</span>
+            </button>
+        </div>
+    </div>
+
+    <article class="challan-document reveal" style="--delay: 40ms">
         <header class="challan-header">
             <div>
-                <div class="challan-kicker">Traffic Violation Record</div>
+                <div class="challan-kicker">Official Digital Enforcement Notice</div>
                 <h1 class="challan-title">Digital Traffic Challan</h1>
-                <p class="challan-subtitle">Public verification record with official status details.</p>
+                <p class="challan-subtitle">Tamper-evident record linked to live online verification.</p>
             </div>
 
             <div class="challan-number">
-                <span>Challan</span>
-                <strong>#{{ "%04d"|format(violation.id) }}</strong>
+                <span>Reference No.</span>
+                <strong class="tabular-num">{{ violation.challan_code }}</strong>
             </div>
         </header>
 
         <div class="challan-content">
             <section class="challan-section">
-                <div class="challan-section-title">Vehicle Details</div>
+                <div class="challan-section-title">Vehicle &amp; Owner Details</div>
                 <div class="challan-grid">
                     <div>
-                        <span class="challan-label">Vehicle Number</span>
-                        <strong class="challan-value">{{ violation.vehicle_number }}</strong>
+                        <span class="challan-label">Registration Number</span>
+                        <span class="plate-badge">
+                            <span class="plate-ind">IND</span>
+                            <span class="plate-text">{{ format_plate(violation.vehicle_number) }}</span>
+                        </span>
                     </div>
                     <div>
-                        <span class="challan-label">Violation Date</span>
-                        <strong class="challan-value">{{ violation.violation_date.strftime('%d %B %Y') }}</strong>
+                        <span class="challan-label">Registered Owner</span>
+                        <strong class="challan-value">{{ violation.owner_name or 'Not Specified' }}</strong>
                     </div>
                 </div>
             </section>
 
             <section class="challan-section">
-                <div class="challan-section-title">Violation Details</div>
+                <div class="challan-section-title">Offense Details</div>
                 <div class="challan-grid">
                     <div>
                         <span class="challan-label">Violation Type</span>
                         <strong class="challan-value">{{ violation.violation_type }}</strong>
                     </div>
                     <div>
-                        <span class="challan-label">Location</span>
+                        <span class="challan-label">Violation Date</span>
+                        <strong class="challan-value tabular-num">{{ violation.violation_date.strftime('%d %B %Y') }}</strong>
+                    </div>
+                    <div>
+                        <span class="challan-label">Location / Checkpoint</span>
                         <strong class="challan-value">{{ violation.location }}</strong>
                     </div>
+                    <div>
+                        <span class="challan-label">Issued By</span>
+                        <strong class="challan-value">{{ violation.issued_by or 'Traffic Officer' }}</strong>
+                    </div>
                 </div>
+                {% if violation.notes %}
+                    <div class="challan-notes-box">
+                        <span class="challan-label">Officer Remarks</span>
+                        <p>{{ violation.notes }}</p>
+                    </div>
+                {% endif %}
             </section>
 
             <section class="challan-section">
-                <div class="challan-section-title">Fine Details</div>
+                <div class="challan-section-title">Fine &amp; Settlement</div>
                 <div class="challan-grid">
                     <div>
-                        <span class="challan-label">Fine Amount</span>
-                        <strong class="challan-value challan-fine">₹{{ "%.2f"|format(violation.fine_amount) }}</strong>
+                        <span class="challan-label">Total Fine Payable</span>
+                        <strong class="challan-value challan-fine tabular-num">₹{{ "{:,.2f}".format(violation.fine_amount) }}</strong>
                     </div>
                     <div>
                         <span class="challan-label">Payment Status</span>
                         {% if violation.status == "Paid" %}
-                            <span class="challan-status paid">Paid</span>
+                            <span class="challan-status paid">
+                                <i class="bi bi-check-circle-fill"></i>
+                                Paid{% if violation.payment_method %} via {{ violation.payment_method }}{% endif %}
+                            </span>
+                            {% if violation.paid_at %}
+                                <div class="challan-subnote">Settled {{ violation.paid_at.strftime('%d %b %Y, %H:%M') }} UTC</div>
+                            {% endif %}
                         {% else %}
-                            <span class="challan-status unpaid">Unpaid</span>
+                            <span class="challan-status unpaid">
+                                <i class="bi bi-exclamation-circle-fill"></i>
+                                Unpaid
+                            </span>
                         {% endif %}
                     </div>
                 </div>
             </section>
 
             <section class="challan-section">
-                <div class="challan-section-title">QR Verification</div>
+                <div class="challan-section-title">QR Code Verification</div>
                 <div class="challan-qr-layout">
                     <div>
-                        <h2 class="challan-qr-heading">Verify this violation record</h2>
+                        <h2 class="challan-qr-heading">Scan to verify authenticity &amp; pay online</h2>
                         <p class="challan-qr-text">
-                            Scan the QR code to open the public status page and view the violation details and current payment status.
+                            Anyone with a smartphone camera can scan this QR code to inspect live payment status, verify official details, or settle this challan through the public verification portal.
                         </p>
                         <div class="challan-verify-note">
-                            <i class="bi bi-shield-check"></i>
-                            Public verification
+                            <i class="bi bi-patch-check-fill"></i>
+                            Live QR verification active · Record #{{ "%04d"|format(violation.id) }}
                         </div>
                     </div>
 
                     <div class="challan-qr-box">
-                        <img src="{{ qr_image_url }}" alt="QR code for challan #{{ violation.id }}" class="challan-qr-image">
-                        <div class="challan-qr-caption">Scan to verify challan</div>
+                        <img
+                            src="{{ qr_image_url }}"
+                            alt="QR code for challan {{ violation.challan_code }}"
+                            class="challan-qr-image"
+                            width="156"
+                            height="156"
+                        >
+                        <div class="challan-qr-caption">Scan to verify</div>
                     </div>
                 </div>
             </section>
         </div>
 
-        <footer class="challan-actions">
-            <a href="{{ url_for('history') }}" class="challan-back">
-                <i class="bi bi-arrow-left"></i>
-                Back to History
+        <footer class="challan-actions no-print">
+            <a href="{{ url_for('edit_violation', violation_id=violation.id) }}" class="challan-back">
+                <i class="bi bi-pencil"></i>
+                Edit Record
             </a>
             <button type="button" class="challan-print" onclick="window.print()">
                 <i class="bi bi-printer"></i>

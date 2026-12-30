@@ -1,158 +1,129 @@
 {% extends "base.html" %}
 
 {% block title %}
-Traffic Violation Status | Smart Traffic Violation Logger
+Status {{ violation.challan_code }} | Smart Traffic Violation Logger
 {% endblock %}
 
 {% block content %}
 <div class="app-container public-page">
-    <section class="public-card">
-
+    <section class="public-card reveal">
         <header class="public-header">
-            <div class="public-kicker">Public Verification</div>
-
-            <h1 class="public-title">
-                Traffic Violation Status
-            </h1>
-
-            <p class="public-subtitle">
-                View the current payment and record status for this challan.
-            </p>
+            <div class="public-header-flex">
+                <div>
+                    <div class="public-kicker">
+                        <i class="bi bi-patch-check-fill"></i>
+                        Public Verification
+                    </div>
+                    <h1 class="public-title">Traffic Violation Status</h1>
+                    <p class="public-subtitle">Verified live record from the digital traffic enforcement registry.</p>
+                </div>
+                <span class="challan-ref-badge">{{ violation.challan_code }}</span>
+            </div>
         </header>
 
         <div class="public-body">
-
-            <div class="public-challan">
-                Challan
-                <strong>#{{ "%04d"|format(violation.id) }}</strong>
-            </div>
-
-            <div class="public-details">
-
-                <div class="public-row">
-                    <span class="public-label">
-                        Vehicle Number
-                    </span>
-
-                    <span class="public-value">
-                        {{ violation.vehicle_number }}
-                    </span>
-                </div>
-
-                <div class="public-row">
-                    <span class="public-label">
-                        Violation Type
-                    </span>
-
-                    <span class="public-value">
-                        {{ violation.violation_type }}
-                    </span>
-                </div>
-
-                <div class="public-row">
-                    <span class="public-label">
-                        Location
-                    </span>
-
-                    <span class="public-value">
-                        {{ violation.location }}
-                    </span>
-                </div>
-
-                <div class="public-row">
-                    <span class="public-label">
-                        Date
-                    </span>
-
-                    <span class="public-value">
-                        {{ violation.violation_date.strftime('%d %B %Y') }}
-                    </span>
-                </div>
-
-                <div class="public-row">
-                    <span class="public-label">
-                        Fine Amount
-                    </span>
-
-                    <span class="public-value">
-                        ₹{{ "%.2f"|format(violation.fine_amount) }}
-                    </span>
-                </div>
-
-            </div>
-
             {% if violation.status == "Paid" %}
-                <div class="public-status-box paid">
-                    <div class="public-status-label">
-                        Payment Status
-                    </div>
-
+                <div class="public-status-box paid mb-4">
+                    <div class="public-status-label">Current Payment Status</div>
                     <div class="public-status-value">
-                        <i class="bi bi-check-circle"></i>
-                        Paid
+                        <i class="bi bi-check-circle-fill"></i>
+                        Paid &amp; Cleared
                     </div>
+                    {% if violation.paid_at %}
+                        <div class="public-status-sub">
+                            Settled via {{ violation.payment_method or 'Online' }} on {{ violation.paid_at.strftime('%d %B %Y, %H:%M') }} UTC
+                        </div>
+                    {% endif %}
                 </div>
             {% else %}
-                <div class="public-status-box unpaid">
-                    <div class="public-status-label">
-                        Payment Status
-                    </div>
-
+                <div class="public-status-box unpaid mb-4">
+                    <div class="public-status-label">Current Payment Status</div>
                     <div class="public-status-value">
-                        <i class="bi bi-exclamation-circle"></i>
-                        Unpaid
+                        <i class="bi bi-exclamation-circle-fill"></i>
+                        Payment Pending
+                    </div>
+                    <div class="public-status-sub">
+                        Amount due: <strong class="tabular-num">₹{{ "{:,.2f}".format(violation.fine_amount) }}</strong>
                     </div>
                 </div>
             {% endif %}
 
-            <!-- QR VERIFICATION -->
-            <div class="mt-4 pt-4 border-top">
-
-                <div class="row align-items-center g-4">
-
-                    <div class="col-md-8">
-                        <div class="public-status-label mb-2">
-                            QR Verification
-                        </div>
-
-                        <h3 class="h5 fw-bold mb-2">
-                            Verify this violation record
-                        </h3>
-
-                        <p class="text-muted mb-3">
-                            This QR code can be scanned to open the
-                            public verification page and view the
-                            current violation and payment status.
-                        </p>
-
-                        <div class="d-flex align-items-center gap-2 text-success fw-semibold">
-                            <i class="bi bi-shield-check"></i>
-                            <span>Public verification enabled</span>
-                        </div>
-                    </div>
-
-                    <div class="col-md-4 text-center">
-
-                        <div class="bg-white border rounded-3 p-3 d-inline-block shadow-sm">
-                            <img
-                                src="{{ qr_image_url }}"
-                                alt="QR code for challan #{{ '%04d'|format(violation.id) }}"
-                                width="180"
-                                height="180"
-                                class="img-fluid"
-                            >
-                        </div>
-
-                        <div class="small text-muted mt-2">
-                            Scan to verify challan
-                        </div>
-
-                    </div>
-
+            <div class="public-details">
+                <div class="public-row">
+                    <span class="public-label">Vehicle Number</span>
+                    <span class="plate-badge compact">
+                        <span class="plate-ind">IND</span>
+                        <span class="plate-text">{{ format_plate(violation.vehicle_number) }}</span>
+                    </span>
                 </div>
-
+                {% if violation.owner_name %}
+                    <div class="public-row">
+                        <span class="public-label">Registered Owner</span>
+                        <span class="public-value">{{ violation.owner_name }}</span>
+                    </div>
+                {% endif %}
+                <div class="public-row">
+                    <span class="public-label">Violation Type</span>
+                    <span class="public-value">{{ violation.violation_type }}</span>
+                </div>
+                <div class="public-row">
+                    <span class="public-label">Location</span>
+                    <span class="public-value">{{ violation.location }}</span>
+                </div>
+                <div class="public-row">
+                    <span class="public-label">Violation Date</span>
+                    <span class="public-value tabular-num">{{ violation.violation_date.strftime('%d %B %Y') }}</span>
+                </div>
+                <div class="public-row">
+                    <span class="public-label">Fine Amount</span>
+                    <span class="public-value fine-highlight tabular-num">₹{{ "{:,.2f}".format(violation.fine_amount) }}</span>
+                </div>
             </div>
 
+            <!-- Action Bar -->
+            <div class="public-action-bar no-print">
+                {% if violation.status != "Paid" %}
+                    <a href="{{ url_for('make_payment', violation_id=violation.id) }}" class="btn-app-primary w-100-sm">
+                        <i class="bi bi-credit-card"></i>
+                        Pay Challan Now
+                    </a>
+                {% endif %}
+                <button type="button" class="btn-app-secondary" onclick="window.print()">
+                    <i class="bi bi-printer"></i>
+                    Print Receipt
+                </button>
+                <button type="button" class="btn-app-secondary" data-copy-text="{{ public_verify_url }}">
+                    <i class="bi bi-link-45deg"></i>
+                    Copy Link
+                </button>
+                <a href="{{ qr_download_url }}" class="btn-app-secondary">
+                    <i class="bi bi-download"></i>
+                    QR
+                </a>
+            </div>
+
+            <!-- QR VERIFICATION -->
+            <div class="public-qr-panel">
+                <div class="public-qr-copy">
+                    <div class="public-status-label mb-1">QR Verification</div>
+                    <h3>Share or scan to re-verify</h3>
+                    <p>This live QR code always links directly to the latest payment and verification state for {{ violation.challan_code }}.</p>
+                    <div class="challan-verify-note">
+                        <i class="bi bi-shield-check"></i>
+                        Public verification enabled
+                    </div>
+                </div>
+                <div class="challan-qr-box">
+                    <img
+                        src="{{ qr_image_url }}"
+                        alt="QR code for challan {{ violation.challan_code }}"
+                        width="148"
+                        height="148"
+                        class="challan-qr-image"
+                    >
+                    <div class="challan-qr-caption">Scan to verify challan</div>
+                </div>
+            </div>
         </div>
     </section>
 </div>

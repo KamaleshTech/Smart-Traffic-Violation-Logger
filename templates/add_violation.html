@@ -6,119 +6,200 @@ Add Violation | Smart Traffic Violation Logger
 
 {% block content %}
 <div class="app-container form-page">
-    <div class="page-heading">
-        <div class="page-kicker">Record Management</div>
-        <h1 class="page-title">Add Traffic Violation</h1>
-        <p class="page-description">Create a new traffic violation entry for the field record.</p>
+    <div class="page-heading reveal">
+        <div class="page-kicker">e-Challan Issuance</div>
+        <h1 class="page-title">Log Traffic Violation</h1>
+        <p class="page-description">Capture vehicle details, offense category, location, and statutory fine. A QR-verified challan is generated immediately on save.</p>
     </div>
 
-    <form method="POST" class="form-card">
-        <section class="form-section">
-            <div class="form-section-head">
-                <h2 class="form-section-title">Vehicle Information</h2>
-                <p class="form-section-description">Enter the vehicle registration details.</p>
-            </div>
-
-            <div class="field-group">
-                <label for="vehicle_number" class="form-label">Vehicle Number</label>
-                <input
-                    type="text"
-                    id="vehicle_number"
-                    name="vehicle_number"
-                    class="form-control"
-                    placeholder="e.g. TN28AB1234"
-                    maxlength="20"
-                    required
-                >
-            </div>
-        </section>
+    <form method="POST" class="form-card reveal" style="--delay: 40ms">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
         <section class="form-section">
             <div class="form-section-head">
-                <h2 class="form-section-title">Violation Details</h2>
-                <p class="form-section-description">Specify the violation type, location, and date.</p>
+                <h2 class="form-section-title">Vehicle &amp; Owner Information</h2>
+                <p class="form-section-description">Registration plates normalize automatically and render with a live preview.</p>
             </div>
 
-            <div class="row g-4">
-                <div class="col-12 col-md-6">
-                    <div class="field-group">
-                        <label for="violation_type" class="form-label">Violation Type</label>
-                        <select id="violation_type" name="violation_type" class="form-select" required>
-                            <option value="">Select violation type</option>
-                            <option value="No Helmet">No Helmet</option>
-                            <option value="Overspeeding">Overspeeding</option>
-                            <option value="Signal Violation">Signal Violation</option>
-                            <option value="Drunk Driving">Drunk Driving</option>
-                            <option value="No Seat Belt">No Seat Belt</option>
-                            <option value="Wrong Parking">Wrong Parking</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="col-12 col-md-6">
-                    <div class="field-group">
-                        <label for="location" class="form-label">Location</label>
+            <div class="row g-4 align-items-center">
+                <div class="col-12 col-md-7">
+                    <div class="field-group mb-3">
+                        <label for="vehicle_number" class="form-label">Vehicle Number <span class="req">*</span></label>
                         <input
                             type="text"
-                            id="location"
-                            name="location"
-                            class="form-control"
-                            placeholder="e.g. Namakkal Main Road"
-                            maxlength="200"
+                            id="vehicle_number"
+                            name="vehicle_number"
+                            class="form-control plate-text-input"
+                            value="{{ form_data.get('vehicle_number', '') }}"
+                            placeholder="e.g. TN28AB1234"
+                            maxlength="20"
+                            data-plate-input
+                            data-plate-preview-target="#livePlatePreview"
                             required
+                            autofocus
                         >
                     </div>
-                </div>
-
-                <div class="col-12 col-md-6">
                     <div class="field-group">
-                        <label for="violation_date" class="form-label">Date</label>
-                        <input type="date" id="violation_date" name="violation_date" class="form-control" required>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section class="form-section">
-            <div class="form-section-head">
-                <h2 class="form-section-title">Fine Information</h2>
-                <p class="form-section-description">Set the fine amount and keep the default status as unpaid.</p>
-            </div>
-
-            <div class="row g-4">
-                <div class="col-12 col-md-6">
-                    <div class="field-group">
-                        <label for="fine_amount" class="form-label">Fine Amount</label>
+                        <label for="owner_name" class="form-label">Registered Owner Name <span class="optional-tag">Optional</span></label>
                         <input
-                            type="number"
-                            id="fine_amount"
-                            name="fine_amount"
+                            type="text"
+                            id="owner_name"
+                            name="owner_name"
                             class="form-control"
-                            placeholder="e.g. 500"
-                            min="0"
-                            step="0.01"
-                            required
+                            value="{{ form_data.get('owner_name', '') }}"
+                            placeholder="e.g. Arun Kumar"
+                            maxlength="120"
                         >
                     </div>
                 </div>
 
-                <div class="col-12 col-md-6">
-                    <div class="field-group">
-                        <label class="form-label">Payment Status</label>
-                        <div class="status-static status-unpaid">
-                            <i class="bi bi-circle-fill"></i>
-                            Unpaid
+                <div class="col-12 col-md-5">
+                    <div class="live-plate-card">
+                        <span class="live-plate-caption">Live Plate Preview</span>
+                        <div class="plate-preview-lg">
+                            <span class="plate-preview-ind">
+                                <span class="chakra-dot"></span>
+                                IND
+                            </span>
+                            <span class="plate-preview-text" id="livePlatePreview">
+                                {{ format_plate(form_data.get('vehicle_number', '')) or 'TN 28 AB 1234' }}
+                            </span>
                         </div>
                     </div>
                 </div>
             </div>
         </section>
 
+        <section class="form-section">
+            <div class="form-section-head">
+                <h2 class="form-section-title">Violation Details</h2>
+                <p class="form-section-description">Select an offense to auto-fill the standard statutory fine (editable anytime).</p>
+            </div>
+
+            <div class="violation-chip-grid mb-4" role="group" aria-label="Quick select violation type">
+                {% for item in violation_types %}
+                    <button
+                        type="button"
+                        class="violation-preset-chip {% if form_data.get('violation_type') == item.name %}active{% endif %}"
+                        data-select-violation="{{ item.name }}"
+                        data-default-fine="{{ item.default_fine|int }}"
+                    >
+                        <i class="bi {{ item.icon }}"></i>
+                        <span>{{ item.name }}</span>
+                        <small>₹{{ "{:,.0f}".format(item.default_fine) }}</small>
+                    </button>
+                {% endfor %}
+            </div>
+
+            <div class="row g-4">
+                <div class="col-12 col-md-6">
+                    <div class="field-group">
+                        <label for="violation_type" class="form-label">Violation Type <span class="req">*</span></label>
+                        <select id="violation_type" name="violation_type" class="form-select" data-violation-select required>
+                            <option value="">Select violation type</option>
+                            {% for item in violation_types %}
+                                <option
+                                    value="{{ item.name }}"
+                                    data-fine="{{ item.default_fine|int }}"
+                                    {% if form_data.get('violation_type') == item.name %}selected{% endif %}
+                                >
+                                    {{ item.name }} (Std: ₹{{ "{:,.0f}".format(item.default_fine) }})
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-6">
+                    <div class="field-group">
+                        <label for="violation_date" class="form-label">Violation Date <span class="req">*</span></label>
+                        <input
+                            type="date"
+                            id="violation_date"
+                            name="violation_date"
+                            class="form-control"
+                            value="{{ form_data.get('violation_date') or today_iso }}"
+                            required
+                        >
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <div class="field-group">
+                        <label for="location" class="form-label">Checkpoint / Location <span class="req">*</span></label>
+                        <input
+                            type="text"
+                            id="location"
+                            name="location"
+                            class="form-control"
+                            value="{{ form_data.get('location', '') }}"
+                            placeholder="e.g. Namakkal Main Road Junction"
+                            maxlength="200"
+                            required
+                        >
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="form-section">
+            <div class="form-section-head">
+                <h2 class="form-section-title">Penalty &amp; Officer Remarks</h2>
+                <p class="form-section-description">Confirm the fine amount and add optional observation notes for the challan record.</p>
+            </div>
+
+            <div class="row g-4">
+                <div class="col-12 col-md-6">
+                    <div class="field-group">
+                        <label for="fine_amount" class="form-label">Fine Amount (₹ INR) <span class="req">*</span></label>
+                        <div class="input-with-prefix">
+                            <span class="input-prefix">₹</span>
+                            <input
+                                type="number"
+                                id="fine_amount"
+                                name="fine_amount"
+                                class="form-control tabular-num"
+                                value="{{ form_data.get('fine_amount', '') }}"
+                                placeholder="e.g. 1000"
+                                min="0"
+                                max="1000000"
+                                step="0.01"
+                                required
+                            >
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-6">
+                    <div class="field-group">
+                        <label class="form-label">Initial Payment Status</label>
+                        <div class="status-static status-unpaid">
+                            <i class="bi bi-circle-fill"></i>
+                            Unpaid (Awaiting Settlement)
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <div class="field-group">
+                        <label for="notes" class="form-label">Officer Notes / Evidence Reference <span class="optional-tag">Optional</span></label>
+                        <textarea
+                            id="notes"
+                            name="notes"
+                            rows="2"
+                            class="form-control"
+                            placeholder="e.g. Speed gun reading, CCTV camera reference, or repeat offense context..."
+                        >{{ form_data.get('notes', '') }}</textarea>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <div class="form-actions">
-            <a href="{{ url_for('index') }}" class="btn-app-secondary">Cancel</a>
+            <a href="{{ url_for('history') }}" class="btn-app-secondary">Cancel</a>
             <button type="submit" class="btn-app-primary">
-                <i class="bi bi-check-lg"></i>
-                Save Violation
+                <i class="bi bi-qr-code"></i>
+                Issue Digital Challan
             </button>
         </div>
     </form>

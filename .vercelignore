@@ -1,0 +1,14 @@
+# Local dev artifacts & environments
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+instance/
+*.db
+.env
+.env.*
+!.env.example
+static/qrcodes/
+tests/
+.git/

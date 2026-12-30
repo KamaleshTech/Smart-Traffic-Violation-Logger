@@ -1,89 +1,129 @@
 {% extends "base.html" %}
 
 {% block title %}
-Edit Violation | Smart Traffic Violation Logger
+Edit {{ violation.challan_code }} | Smart Traffic Violation Logger
 {% endblock %}
 
 {% block content %}
+{% set vals = form_data if form_data else {
+    'vehicle_number': violation.vehicle_number,
+    'owner_name': violation.owner_name or '',
+    'violation_type': violation.violation_type,
+    'location': violation.location,
+    'violation_date': violation.violation_date.isoformat(),
+    'fine_amount': '%.2f'|format(violation.fine_amount),
+    'notes': violation.notes or ''
+} %}
 <div class="app-container form-page">
-    <div class="page-heading">
+    <div class="page-heading reveal">
         <div class="page-kicker">Record Update</div>
-        <h1 class="page-title">Edit Violation</h1>
-        <p class="page-description">Update the selected traffic record for Violation #{{ violation.id }}.</p>
+        <h1 class="page-title">Edit Challan {{ violation.challan_code }}</h1>
+        <p class="page-description">Update vehicle registration, offense category, location, fine amount, or officer remarks.</p>
     </div>
 
-    <form method="POST" class="form-card">
+    <form method="POST" class="form-card reveal" style="--delay: 40ms">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
         <section class="form-section">
             <div class="form-section-head">
-                <h2 class="form-section-title">Vehicle Information</h2>
-                <p class="form-section-description">Correct the registration and vehicle details.</p>
+                <h2 class="form-section-title">Vehicle &amp; Owner Information</h2>
+                <p class="form-section-description">Correct registration details or owner name.</p>
             </div>
 
-            <div class="field-group">
-                <label for="vehicle_number" class="form-label">Vehicle Number</label>
-                <input
-                    type="text"
-                    id="vehicle_number"
-                    name="vehicle_number"
-                    class="form-control"
-                    value="{{ violation.vehicle_number }}"
-                    maxlength="20"
-                    required
-                >
+            <div class="row g-4 align-items-center">
+                <div class="col-12 col-md-7">
+                    <div class="field-group mb-3">
+                        <label for="vehicle_number" class="form-label">Vehicle Number <span class="req">*</span></label>
+                        <input
+                            type="text"
+                            id="vehicle_number"
+                            name="vehicle_number"
+                            class="form-control plate-text-input"
+                            value="{{ vals.vehicle_number }}"
+                            maxlength="20"
+                            data-plate-input
+                            data-plate-preview-target="#livePlatePreview"
+                            required
+                        >
+                    </div>
+                    <div class="field-group">
+                        <label for="owner_name" class="form-label">Registered Owner Name <span class="optional-tag">Optional</span></label>
+                        <input
+                            type="text"
+                            id="owner_name"
+                            name="owner_name"
+                            class="form-control"
+                            value="{{ vals.owner_name }}"
+                            maxlength="120"
+                        >
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-5">
+                    <div class="live-plate-card">
+                        <span class="live-plate-caption">Live Plate Preview</span>
+                        <div class="plate-preview-lg">
+                            <span class="plate-preview-ind">
+                                <span class="chakra-dot"></span>
+                                IND
+                            </span>
+                            <span class="plate-preview-text" id="livePlatePreview">
+                                {{ format_plate(vals.vehicle_number) }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
             </div>
         </section>
 
         <section class="form-section">
             <div class="form-section-head">
                 <h2 class="form-section-title">Violation Details</h2>
-                <p class="form-section-description">Adjust the violation type, offense location, and date.</p>
+                <p class="form-section-description">Adjust the offense type, location, or date.</p>
             </div>
 
             <div class="row g-4">
                 <div class="col-12 col-md-6">
                     <div class="field-group">
-                        <label for="violation_type" class="form-label">Violation Type</label>
+                        <label for="violation_type" class="form-label">Violation Type <span class="req">*</span></label>
                         <select id="violation_type" name="violation_type" class="form-select" required>
-                            {% for type in [
-                                "No Helmet",
-                                "Overspeeding",
-                                "Signal Violation",
-                                "Drunk Driving",
-                                "No Seat Belt",
-                                "Wrong Parking"
-                            ] %}
-                                <option value="{{ type }}" {% if violation.violation_type == type %}selected{% endif %}>
-                                    {{ type }}
+                            {% set known_names = violation_type_names %}
+                            {% for item in violation_types %}
+                                <option value="{{ item.name }}" {% if vals.violation_type == item.name %}selected{% endif %}>
+                                    {{ item.name }}
                                 </option>
                             {% endfor %}
+                            {% if vals.violation_type and vals.violation_type not in known_names %}
+                                <option value="{{ vals.violation_type }}" selected>{{ vals.violation_type }}</option>
+                            {% endif %}
                         </select>
                     </div>
                 </div>
 
                 <div class="col-12 col-md-6">
                     <div class="field-group">
-                        <label for="location" class="form-label">Location</label>
-                        <input
-                            type="text"
-                            id="location"
-                            name="location"
-                            class="form-control"
-                            value="{{ violation.location }}"
-                            maxlength="200"
-                            required
-                        >
-                    </div>
-                </div>
-
-                <div class="col-12 col-md-6">
-                    <div class="field-group">
-                        <label for="violation_date" class="form-label">Date</label>
+                        <label for="violation_date" class="form-label">Violation Date <span class="req">*</span></label>
                         <input
                             type="date"
                             id="violation_date"
                             name="violation_date"
                             class="form-control"
-                            value="{{ violation.violation_date }}"
+                            value="{{ vals.violation_date }}"
+                            required
+                        >
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <div class="field-group">
+                        <label for="location" class="form-label">Checkpoint / Location <span class="req">*</span></label>
+                        <input
+                            type="text"
+                            id="location"
+                            name="location"
+                            class="form-control"
+                            value="{{ vals.location }}"
+                            maxlength="200"
                             required
                         >
                     </div>
@@ -93,24 +133,28 @@ Edit Violation | Smart Traffic Violation Logger
 
         <section class="form-section">
             <div class="form-section-head">
-                <h2 class="form-section-title">Fine Information</h2>
-                <p class="form-section-description">Revise the recorded fine amount if needed.</p>
+                <h2 class="form-section-title">Penalty &amp; Officer Remarks</h2>
+                <p class="form-section-description">Revise the fine amount or add follow-up notes.</p>
             </div>
 
             <div class="row g-4">
                 <div class="col-12 col-md-6">
                     <div class="field-group">
-                        <label for="fine_amount" class="form-label">Fine Amount</label>
-                        <input
-                            type="number"
-                            id="fine_amount"
-                            name="fine_amount"
-                            class="form-control"
-                            value="{{ violation.fine_amount }}"
-                            min="0"
-                            step="0.01"
-                            required
-                        >
+                        <label for="fine_amount" class="form-label">Fine Amount (₹ INR) <span class="req">*</span></label>
+                        <div class="input-with-prefix">
+                            <span class="input-prefix">₹</span>
+                            <input
+                                type="number"
+                                id="fine_amount"
+                                name="fine_amount"
+                                class="form-control tabular-num"
+                                value="{{ vals.fine_amount }}"
+                                min="0"
+                                max="1000000"
+                                step="0.01"
+                                required
+                            >
+                        </div>
                     </div>
                 </div>
 
@@ -119,8 +163,15 @@ Edit Violation | Smart Traffic Violation Logger
                         <label class="form-label">Payment Status</label>
                         <div class="status-static {% if violation.status == 'Paid' %}status-paid{% else %}status-unpaid{% endif %}">
                             <i class="bi bi-circle-fill"></i>
-                            {{ violation.status }}
+                            {{ violation.status }}{% if violation.payment_method %} · {{ violation.payment_method }}{% endif %}
                         </div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <div class="field-group">
+                        <label for="notes" class="form-label">Officer Notes <span class="optional-tag">Optional</span></label>
+                        <textarea id="notes" name="notes" rows="2" class="form-control">{{ vals.notes }}</textarea>
                     </div>
                 </div>
             </div>
@@ -130,7 +181,7 @@ Edit Violation | Smart Traffic Violation Logger
             <a href="{{ url_for('history') }}" class="btn-app-secondary">Cancel</a>
             <button type="submit" class="btn-app-primary">
                 <i class="bi bi-check-lg"></i>
-                Update Violation
+                Save Changes
             </button>
         </div>
     </form>

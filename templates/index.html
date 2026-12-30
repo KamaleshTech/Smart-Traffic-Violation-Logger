@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block title %}
-Smart Traffic Violation Logger
+{% if dashboard %}Officer Dashboard | Smart Traffic Violation Logger{% else %}Smart Traffic Violation Logger{% endif %}
 {% endblock %}
 
 {% block content %}
@@ -9,185 +9,327 @@ Smart Traffic Violation Logger
 {% if dashboard %}
 <section class="page-shell page-shell-dashboard">
     <div class="app-container">
-        <div class="dashboard-header">
+        <div class="dashboard-header reveal">
             <div>
-                <div class="page-kicker">Operations overview</div>
+                <div class="page-kicker">Operations Command Center</div>
                 <h1 class="page-title page-title-lg">Officer dashboard</h1>
                 <p class="page-description">
-                    Monitor active records, review pending payments, and keep the traffic enforcement workflow moving.
+                    Monitor enforcement volume, track pending fine collections, and manage verified digital challans.
                 </p>
             </div>
 
             <div class="header-actions">
+                <form method="GET" action="{{ url_for('history') }}" class="header-quick-search" role="search">
+                    <i class="bi bi-search"></i>
+                    <input
+                        type="search"
+                        name="vehicle_number"
+                        placeholder="Find plate or location..."
+                        aria-label="Search records"
+                        data-shortcut-search
+                    >
+                    <kbd>/</kbd>
+                </form>
+
+                <a href="{{ url_for('export_violations_csv') }}" class="btn-app-secondary" title="Export CSV report">
+                    <i class="bi bi-download"></i>
+                    <span>Export</span>
+                </a>
                 <a href="{{ url_for('add_violation') }}" class="btn-app-primary">
-                    <i class="bi bi-plus-circle"></i>
-                    Add Violation
-                </a>
-                <a href="{{ url_for('history') }}" class="btn-app-secondary">
-                    <i class="bi bi-table"></i>
-                    View Records
+                    <i class="bi bi-plus-lg"></i>
+                    <span>New Challan</span>
                 </a>
             </div>
         </div>
 
-        <div class="metrics-grid">
-            <div class="metric-card metric-total">
-                <span class="metric-label">Total</span>
-                <strong>{{ total_violations }}</strong>
-                <small>Recorded violations</small>
-            </div>
-
-            <div class="metric-card metric-unpaid">
-                <span class="metric-label">Unpaid</span>
-                <strong>{{ unpaid_violations }}</strong>
-                <small>Need follow-up</small>
-            </div>
-
-            <div class="metric-card metric-paid">
-                <span class="metric-label">Paid</span>
-                <strong>{{ paid_violations }}</strong>
-                <small>Completed</small>
-            </div>
-        </div>
-
-        <div class="dashboard-grid">
-            <section class="panel-card">
-                <div class="panel-header">
-                    <h2>Quick actions</h2>
+        <!-- 4-Card KPI Strip -->
+        <div class="metrics-grid metrics-grid-4">
+            <article class="metric-card metric-total reveal" style="--delay: 40ms">
+                <div class="metric-top">
+                    <span class="metric-label">Total Challans</span>
+                    <span class="metric-icon-badge"><i class="bi bi-files"></i></span>
                 </div>
+                <strong class="tabular-num">{{ total_violations }}</strong>
+                <small>
+                    <span class="metric-chip">{{ today_count }} today</span>
+                    <span class="metric-chip neutral">{{ repeat_offenders }} repeat</span>
+                </small>
+            </article>
 
-                <div class="quick-list">
-                    <a href="{{ url_for('add_violation') }}" class="quick-item">
-                        <div class="quick-item-main">
-                            <span class="quick-icon"><i class="bi bi-file-earmark-plus"></i></span>
-                            <div>
-                                <strong>New violation</strong>
-                                <small>Create a fresh challan entry</small>
-                            </div>
-                        </div>
-                        <i class="bi bi-arrow-right"></i>
-                    </a>
+            <article class="metric-card metric-unpaid reveal" style="--delay: 80ms">
+                <div class="metric-top">
+                    <span class="metric-label">Pending Balance</span>
+                    <span class="metric-icon-badge danger"><i class="bi bi-hourglass-split"></i></span>
+                </div>
+                <strong class="tabular-num">₹{{ "{:,.0f}".format(pending_revenue) }}</strong>
+                <small>{{ unpaid_violations }} unpaid challan{% if unpaid_violations != 1 %}s{% endif %} awaiting settlement</small>
+            </article>
 
-                    <a href="{{ url_for('history') }}" class="quick-item">
-                        <div class="quick-item-main">
-                            <span class="quick-icon"><i class="bi bi-search"></i></span>
-                            <div>
-                                <strong>Review history</strong>
-                                <small>Search and filter all records</small>
-                            </div>
-                        </div>
-                        <i class="bi bi-arrow-right"></i>
-                    </a>
+            <article class="metric-card metric-paid reveal" style="--delay: 120ms">
+                <div class="metric-top">
+                    <span class="metric-label">Revenue Collected</span>
+                    <span class="metric-icon-badge success"><i class="bi bi-check2-circle"></i></span>
+                </div>
+                <strong class="tabular-num">₹{{ "{:,.0f}".format(collected_revenue) }}</strong>
+                <small>{{ paid_violations }} paid challan{% if paid_violations != 1 %}s{% endif %} settled</small>
+            </article>
 
-                    <a href="{{ url_for('check_violation') }}" class="quick-item">
-                        <div class="quick-item-main">
-                            <span class="quick-icon"><i class="bi bi-car-front"></i></span>
-                            <div>
-                                <strong>Public check</strong>
-                                <small>Verify violation status</small>
-                            </div>
-                        </div>
-                        <i class="bi bi-arrow-right"></i>
-                    </a>
+            <article class="metric-card metric-rate reveal" style="--delay: 160ms">
+                <div class="metric-top">
+                    <span class="metric-label">Collection Rate</span>
+                    <span class="metric-icon-badge slate"><i class="bi bi-graph-up-arrow"></i></span>
+                </div>
+                <strong class="tabular-num">{{ collection_rate }}%</strong>
+                <div class="metric-progress" role="progressbar" aria-valuenow="{{ collection_rate }}" aria-valuemin="0" aria-valuemax="100">
+                    <span style="width: {{ collection_rate }}%"></span>
+                </div>
+            </article>
+        </div>
+
+        <!-- Analytics Charts Row -->
+        <div class="charts-grid reveal" style="--delay: 180ms">
+            <section class="panel-card chart-card">
+                <div class="panel-header panel-header-flex">
+                    <div>
+                        <h2>Enforcement Trend</h2>
+                        <p class="panel-subtitle">Monthly challans issued vs. fines collected (last 6 months)</p>
+                    </div>
+                    <span class="panel-tag">6 Months</span>
+                </div>
+                <div class="chart-canvas-wrap">
+                    <canvas id="trendChart" aria-label="Monthly violations and revenue chart"></canvas>
                 </div>
             </section>
 
+            <section class="panel-card chart-card">
+                <div class="panel-header panel-header-flex">
+                    <div>
+                        <h2>Violation Breakdown</h2>
+                        <p class="panel-subtitle">Top offense categories recorded</p>
+                    </div>
+                    <span class="panel-tag">{{ total_violations }} Total</span>
+                </div>
+                {% if charts.type_values %}
+                    <div class="chart-canvas-wrap chart-canvas-doughnut">
+                        <canvas id="categoryChart" aria-label="Violation categories breakdown chart"></canvas>
+                    </div>
+                {% else %}
+                    <div class="empty-state compact">Add violations to visualize category distribution.</div>
+                {% endif %}
+            </section>
+        </div>
+
+        <!-- Operational Grid: Recent Records + Activity & Quick Links -->
+        <div class="dashboard-grid reveal" style="--delay: 220ms">
             <section class="panel-card">
-                <div class="panel-header">
-                    <h2>Recent records</h2>
+                <div class="panel-header panel-header-flex">
+                    <div>
+                        <h2>Recent Challans</h2>
+                        <p class="panel-subtitle">Latest logged traffic enforcement entries</p>
+                    </div>
+                    <a href="{{ url_for('history') }}" class="panel-link">
+                        View all
+                        <i class="bi bi-arrow-right"></i>
+                    </a>
                 </div>
 
                 {% if recent_violations %}
                     <div class="recent-list">
                         {% for violation in recent_violations %}
-                            <div class="recent-item">
-                                <div>
-                                    <strong>{{ violation.vehicle_number }}</strong>
-                                    <small>{{ violation.violation_type }} · {{ violation.location }}</small>
+                            <a href="{{ url_for('challan', violation_id=violation.id) }}" class="recent-item">
+                                <div class="recent-item-left">
+                                    <span class="plate-badge compact">
+                                        <span class="plate-ind">IND</span>
+                                        <span class="plate-text">{{ format_plate(violation.vehicle_number) }}</span>
+                                    </span>
+                                    <div>
+                                        <strong>{{ violation.violation_type }}</strong>
+                                        <small>{{ violation.location }} · {{ violation.violation_date.strftime('%d %b %Y') }}</small>
+                                    </div>
                                 </div>
-                                <span class="status-pill {% if violation.status == 'Paid' %}paid{% else %}unpaid{% endif %}">
-                                    {{ violation.status }}
-                                </span>
-                            </div>
+                                <div class="recent-item-right">
+                                    <span class="recent-amount tabular-num">₹{{ "{:,.0f}".format(violation.fine_amount) }}</span>
+                                    <span class="status-pill {% if violation.status == 'Paid' %}paid{% else %}unpaid{% endif %}">
+                                        {{ violation.status }}
+                                    </span>
+                                </div>
+                            </a>
                         {% endfor %}
                     </div>
                 {% else %}
                     <div class="empty-state compact">
-                        No recent violation data has been added yet.
+                        No violations have been recorded yet. Create your first challan to get started.
                     </div>
                 {% endif %}
             </section>
+
+            <div class="dashboard-side-stack">
+                <section class="panel-card">
+                    <div class="panel-header">
+                        <h2>Quick Actions</h2>
+                    </div>
+
+                    <div class="quick-grid">
+                        <a href="{{ url_for('add_violation') }}" class="quick-tile">
+                            <span class="quick-icon"><i class="bi bi-file-earmark-plus"></i></span>
+                            <strong>Log Violation</strong>
+                            <small>Create e-challan</small>
+                        </a>
+
+                        <a href="{{ url_for('history', status='Unpaid') }}" class="quick-tile">
+                            <span class="quick-icon danger"><i class="bi bi-exclamation-circle"></i></span>
+                            <strong>Unpaid Queue</strong>
+                            <small>{{ unpaid_violations }} pending</small>
+                        </a>
+
+                        <a href="{{ url_for('export_violations_csv') }}" class="quick-tile">
+                            <span class="quick-icon slate"><i class="bi bi-file-earmark-spreadsheet"></i></span>
+                            <strong>Export CSV</strong>
+                            <small>Download ledger</small>
+                        </a>
+
+                        <a href="{{ url_for('check_violation') }}" class="quick-tile">
+                            <span class="quick-icon success"><i class="bi bi-qr-code-scan"></i></span>
+                            <strong>Citizen Portal</strong>
+                            <small>Public lookup</small>
+                        </a>
+                    </div>
+                </section>
+
+                <section class="panel-card">
+                    <div class="panel-header">
+                        <h2>Activity Timeline</h2>
+                    </div>
+
+                    {% if recent_activity %}
+                        <ul class="activity-list">
+                            {% for item in recent_activity %}
+                                <li class="activity-item">
+                                    <span class="activity-dot"></span>
+                                    <div class="activity-body">
+                                        <p>{{ item.summary }}</p>
+                                        <small>
+                                            <span>{{ item.actor }}</span>
+                                            <span>·</span>
+                                            <span>{{ item.created_at.strftime('%d %b, %H:%M') }} UTC</span>
+                                        </small>
+                                    </div>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <div class="empty-state compact">Recent officer and payment activity will appear here.</div>
+                    {% endif %}
+                </section>
+            </div>
         </div>
     </div>
 </section>
 {% else %}
 <section class="page-shell">
     <div class="app-container">
-        <div class="hero-panel">
+        <div class="hero-panel reveal">
             <div class="hero-copy">
-                <div class="page-kicker page-kicker-light">Traffic Management</div>
-                <h1 class="hero-title">Smart Traffic Violation Logger</h1>
+                <div class="page-kicker page-kicker-light">
+                    <i class="bi bi-shield-check"></i>
+                    Official Traffic Enforcement Suite
+                </div>
+                <h1 class="hero-title">Smart Traffic<br>Violation Logger</h1>
                 <p class="hero-text">
-                    Record violations, review payment status, and keep records accessible for quick public verification.
+                    Issue tamper-evident digital challans with live QR verification, track city-wide fine collections, and give citizens instant status lookup and payment settlement.
                 </p>
 
+                <!-- Instant Citizen Search right in Hero -->
+                <form method="GET" action="{{ url_for('check_violation') }}" class="hero-search-bar" role="search">
+                    <span class="hero-plate-ind">IND</span>
+                    <input
+                        type="text"
+                        name="vehicle_number"
+                        placeholder="Enter vehicle number (e.g. TN28AB1234)"
+                        aria-label="Vehicle registration number"
+                        autocomplete="off"
+                        data-plate-input
+                        required
+                    >
+                    <button type="submit" class="btn-app-primary">
+                        <i class="bi bi-search"></i>
+                        <span>Check Status</span>
+                    </button>
+                </form>
+
                 <div class="hero-meta">
-                    <span><i class="bi bi-file-earmark-plus"></i> Add violation</span>
-                    <span><i class="bi bi-table"></i> Review history</span>
-                    <span><i class="bi bi-qr-code"></i> Digital challan</span>
+                    <span><i class="bi bi-qr-code"></i> Live QR verification</span>
+                    <span><i class="bi bi-printer"></i> A4 printable e-challans</span>
+                    <span><i class="bi bi-lightning-charge"></i> Instant citizen settlement</span>
                 </div>
             </div>
 
-            <div class="hero-actions">
-                <a href="{{ url_for('check_violation') }}" class="btn-app-primary">
-                    <i class="bi bi-search"></i>
-                    Check Violation
-                </a>
-                <a href="{{ url_for('login') }}" class="btn-app-secondary btn-contrast">
-                    <i class="bi bi-person-lock"></i>
-                    Officer Login
-                </a>
+            <div class="hero-side-card">
+                <div class="hero-side-head">
+                    <span>Registry Snapshot</span>
+                    <span class="live-pill"><span class="status-dot-live"></span> Live</span>
+                </div>
+                <div class="hero-mini-stats">
+                    <div>
+                        <strong class="tabular-num">{{ public_stats.total }}</strong>
+                        <span>Recorded Challans</span>
+                    </div>
+                    <div>
+                        <strong class="tabular-num">{{ public_stats.paid }}</strong>
+                        <span>Cleared Online</span>
+                    </div>
+                </div>
+                <div class="hero-side-actions">
+                    <a href="{{ url_for('login') }}" class="btn-app-primary w-100">
+                        <i class="bi bi-person-lock"></i>
+                        Officer Sign In
+                    </a>
+                    <a href="{{ url_for('check_violation') }}" class="btn-app-secondary btn-contrast w-100">
+                        <i class="bi bi-card-checklist"></i>
+                        Browse Citizen Portal
+                    </a>
+                </div>
             </div>
         </div>
 
         <section class="capabilities-block">
             <div class="section-header simple-header">
                 <div>
-                    <div class="page-kicker">Core functions</div>
-                    <h2 class="section-title">Operational overview</h2>
+                    <div class="page-kicker">Platform Capabilities</div>
+                    <h2 class="section-title">Built for modern traffic enforcement</h2>
                 </div>
             </div>
 
             <div class="feature-grid">
-                <article class="feature-card">
+                <article class="feature-card reveal" style="--delay: 40ms">
                     <span class="feature-index">01</span>
                     <div class="feature-icon"><i class="bi bi-file-earmark-plus"></i></div>
-                    <h3>Record</h3>
-                    <p>Capture vehicle, violation, location, date and fine information in one place.</p>
+                    <h3>Rapid e-Challan Entry</h3>
+                    <p>Auto-formatted license plate preview, standardized statutory fine presets, optional owner notes, and instant challan code generation.</p>
                 </article>
 
-                <article class="feature-card">
+                <article class="feature-card reveal" style="--delay: 80ms">
                     <span class="feature-index">02</span>
-                    <div class="feature-icon"><i class="bi bi-search"></i></div>
-                    <h3>Search</h3>
-                    <p>Filter records by vehicle, type, status, or date to review violations quickly.</p>
+                    <div class="feature-icon"><i class="bi bi-bar-chart-line"></i></div>
+                    <h3>Analytics &amp; Reporting</h3>
+                    <p>Six-month collection trends, category breakdowns, advanced multi-criteria filtering, pagination, and one-click CSV ledger exports.</p>
                 </article>
 
-                <article class="feature-card">
+                <article class="feature-card reveal" style="--delay: 120ms">
                     <span class="feature-index">03</span>
-                    <div class="feature-icon"><i class="bi bi-qr-code"></i></div>
-                    <h3>Verify</h3>
-                    <p>Generate challans with QR verification and keep public status checks simple.</p>
+                    <div class="feature-icon"><i class="bi bi-qr-code-scan"></i></div>
+                    <h3>Serverless QR Verification</h3>
+                    <p>Every challan generates a high-clarity QR code in memory that opens the public status verification page and online payment flow.</p>
                 </article>
             </div>
         </section>
 
-        <section class="public-cta">
+        <section class="public-cta reveal" style="--delay: 160ms">
             <div class="public-cta-icon"><i class="bi bi-shield-check"></i></div>
             <div class="public-cta-copy">
-                <span>Public verification</span>
-                <h2>Check a violation without logging in.</h2>
-                <p>Use the public status lookup to confirm challan details and current payment status.</p>
+                <span>Public Verification</span>
+                <h2>Verify a challan without creating an account.</h2>
+                <p>Enter your registration plate to review pending offenses, download QR receipts, or complete demo payment settlement.</p>
             </div>
             <a href="{{ url_for('check_violation') }}" class="btn-app-secondary">
                 Check Vehicle
@@ -198,4 +340,128 @@ Smart Traffic Violation Logger
 </section>
 {% endif %}
 
+{% endblock %}
+
+{% block scripts %}
+{% if dashboard %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const chartData = {{ charts|tojson }};
+
+    if (typeof Chart === "undefined") return;
+
+    Chart.defaults.font.family = "'Inter', -apple-system, BlinkMacSystemFont, sans-serif";
+    Chart.defaults.color = "#64707a";
+
+    const trendEl = document.getElementById("trendChart");
+    if (trendEl) {
+        new Chart(trendEl, {
+            type: "bar",
+            data: {
+                labels: chartData.months,
+                datasets: [
+                    {
+                        label: "Challans Issued",
+                        data: chartData.counts,
+                        backgroundColor: "rgba(18, 21, 24, 0.88)",
+                        borderRadius: 6,
+                        barPercentage: 0.55,
+                        yAxisID: "y"
+                    },
+                    {
+                        type: "line",
+                        label: "Collected (₹)",
+                        data: chartData.revenue,
+                        borderColor: "#d99d00",
+                        backgroundColor: "rgba(244, 180, 0, 0.14)",
+                        borderWidth: 2.5,
+                        pointRadius: 3.5,
+                        pointBackgroundColor: "#f4b400",
+                        pointBorderColor: "#ffffff",
+                        pointBorderWidth: 1.5,
+                        tension: 0.35,
+                        fill: true,
+                        yAxisID: "y1"
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: "index", intersect: false },
+                plugins: {
+                    legend: {
+                        position: "top",
+                        align: "end",
+                        labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, padding: 14 }
+                    },
+                    tooltip: {
+                        backgroundColor: "#121518",
+                        padding: 10,
+                        cornerRadius: 8
+                    }
+                },
+                scales: {
+                    x: { grid: { display: false } },
+                    y: {
+                        beginAtZero: true,
+                        ticks: { precision: 0 },
+                        grid: { color: "#eef2f4" },
+                        title: { display: false }
+                    },
+                    y1: {
+                        beginAtZero: true,
+                        position: "right",
+                        grid: { drawOnChartArea: false },
+                        ticks: {
+                            callback: function (v) { return "₹" + v; }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    const catEl = document.getElementById("categoryChart");
+    if (catEl && chartData.type_values.length > 0) {
+        new Chart(catEl, {
+            type: "doughnut",
+            data: {
+                labels: chartData.type_labels,
+                datasets: [{
+                    data: chartData.type_values,
+                    backgroundColor: [
+                        "#f4b400",
+                        "#121518",
+                        "#3b5bdb",
+                        "#d93025",
+                        "#188038",
+                        "#64707a"
+                    ],
+                    borderWidth: 2,
+                    borderColor: "#ffffff"
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: "66%",
+                plugins: {
+                    legend: {
+                        position: "bottom",
+                        labels: { boxWidth: 10, boxHeight: 10, usePointStyle: true, padding: 12, font: { size: 11 } }
+                    },
+                    tooltip: {
+                        backgroundColor: "#121518",
+                        padding: 10,
+                        cornerRadius: 8
+                    }
+                }
+            }
+        });
+    }
+});
+</script>
+{% endif %}
 {% endblock %}

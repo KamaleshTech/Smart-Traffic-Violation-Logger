@@ -6,97 +6,117 @@ Check Traffic Violation | Smart Traffic Violation Logger
 
 {% block content %}
 <div class="app-container public-page">
-    <section class="public-card">
+    <section class="public-card public-card-wide reveal">
         <header class="public-header">
             <div class="public-kicker">Citizen / Public Access</div>
             <h1 class="public-title">Check Your Violation</h1>
-            <p class="public-subtitle">Enter a vehicle number to review recorded violations and current payment status.</p>
+            <p class="public-subtitle">Enter your vehicle registration number to view active challans, verify QR status, or settle fines online.</p>
         </header>
 
         <div class="public-body">
             <form method="GET" action="{{ url_for('check_violation') }}" class="public-search-form">
-                <label for="vehicle_number" class="form-label">Vehicle Number</label>
+                <label for="vehicle_number" class="form-label">Vehicle Registration Number</label>
                 <div class="input-row">
-                    <input
-                        type="text"
-                        id="vehicle_number"
-                        name="vehicle_number"
-                        class="form-control"
-                        value="{{ vehicle_number }}"
-                        placeholder="e.g. TN28AB1234"
-                        autocomplete="off"
-                        required
-                        autofocus
-                    >
+                    <div class="plate-input-group">
+                        <span class="plate-input-ind">IND</span>
+                        <input
+                            type="text"
+                            id="vehicle_number"
+                            name="vehicle_number"
+                            class="form-control plate-input-field"
+                            value="{{ vehicle_number }}"
+                            placeholder="TN28AB1234"
+                            autocomplete="off"
+                            maxlength="20"
+                            data-plate-input
+                            required
+                            autofocus
+                        >
+                    </div>
                     <button type="submit" class="btn-app-primary">
                         <i class="bi bi-search"></i>
                         Search
                     </button>
                 </div>
-                <div class="input-hint">Enter the registration number used when the violation was recorded.</div>
+                <div class="input-hint">Spaces and hyphens are ignored automatically. Try <code>TN28AB1234</code> if demo records are active.</div>
             </form>
 
             {% if searched %}
                 {% if violations %}
-                    <div class="results-summary">
-                        <div>
-                            <div class="public-challan">Search results for <strong>{{ vehicle_number }}</strong></div>
-                            <h2>Recorded Violations</h2>
+                    <div class="vehicle-summary-strip">
+                        <div class="vs-cell">
+                            <span class="vs-label">Vehicle</span>
+                            <span class="plate-badge compact">
+                                <span class="plate-ind">IND</span>
+                                <span class="plate-text">{{ format_plate(vehicle_number) }}</span>
+                            </span>
                         </div>
-                        <span class="result-badge">{{ violations|length }} record{% if violations|length != 1 %}s{% endif %}</span>
+                        <div class="vs-cell">
+                            <span class="vs-label">Total Challans</span>
+                            <strong class="tabular-num">{{ summary.total }}</strong>
+                        </div>
+                        <div class="vs-cell">
+                            <span class="vs-label">Pending Balance</span>
+                            <strong class="tabular-num text-danger-ink">₹{{ "{:,.2f}".format(summary.pending_amount) }}</strong>
+                        </div>
+                        <div class="vs-cell">
+                            <span class="vs-label">Cleared</span>
+                            <strong class="tabular-num text-success-ink">{{ summary.paid }} / {{ summary.total }}</strong>
+                        </div>
                     </div>
 
                     <div class="status-list">
                         {% for violation in violations %}
-                            <div class="status-item">
+                            <article class="status-item">
                                 <div class="status-item-main">
-                                    <div class="vehicle-chip-wrap">
-                                        <span class="vehicle-chip">{{ violation.vehicle_number }}</span>
+                                    <div class="status-item-top">
+                                        <span class="challan-ref-tag">{{ violation.challan_code }}</span>
+                                        {% if violation.status == "Paid" %}
+                                            <span class="status-pill paid"><i class="bi bi-check-circle-fill"></i> Paid</span>
+                                        {% else %}
+                                            <span class="status-pill unpaid"><i class="bi bi-exclamation-circle-fill"></i> Unpaid</span>
+                                        {% endif %}
                                     </div>
                                     <h3>{{ violation.violation_type }}</h3>
-                                    <p><i class="bi bi-geo-alt"></i> {{ violation.location }}</p>
-                                    <p>{{ violation.violation_date.strftime('%d %B %Y') }} · ₹{{ "%.2f"|format(violation.fine_amount) }}</p>
+                                    <p class="status-meta-line">
+                                        <span><i class="bi bi-geo-alt"></i> {{ violation.location }}</span>
+                                        <span><i class="bi bi-calendar3"></i> {{ violation.violation_date.strftime('%d %b %Y') }}</span>
+                                    </p>
+                                    <div class="status-fine tabular-num">₹{{ "{:,.2f}".format(violation.fine_amount) }}</div>
                                 </div>
 
                                 <div class="status-item-side">
-                                    {% if violation.status == "Paid" %}
-                                        <span class="status-pill paid"><i class="bi bi-check-circle"></i> Paid</span>
-                                    {% else %}
-                                        <span class="status-pill unpaid"><i class="bi bi-exclamation-circle"></i> Unpaid</span>
-                                    {% endif %}
-
                                     <div class="status-actions">
                                         <a href="{{ url_for('public_status', violation_id=violation.id) }}" class="btn-app-secondary small-btn">
-                                            <i class="bi bi-file-earmark-text"></i>
-                                            View Challan
+                                            <i class="bi bi-qr-code"></i>
+                                            View Receipt
                                         </a>
                                         {% if violation.status != "Paid" %}
                                             <a href="{{ url_for('make_payment', violation_id=violation.id) }}" class="btn-app-primary small-btn">
                                                 <i class="bi bi-credit-card"></i>
-                                                Make Payment
+                                                Pay Now
                                             </a>
                                         {% endif %}
                                     </div>
                                 </div>
-                            </div>
+                            </article>
                         {% endfor %}
                     </div>
                 {% else %}
                     <div class="empty-state">
-                        <div class="empty-icon"><i class="bi bi-search"></i></div>
+                        <div class="empty-icon success-tint"><i class="bi bi-shield-check"></i></div>
                         <h3>No violations found</h3>
-                        <p>No recorded violation matches <strong>{{ vehicle_number }}</strong>.</p>
+                        <p>Great news — no traffic challans were found matching <strong>{{ format_plate(vehicle_number) }}</strong>.</p>
                     </div>
                 {% endif %}
             {% else %}
                 <div class="empty-state centered">
                     <div class="empty-icon"><i class="bi bi-car-front"></i></div>
-                    <h3>Search by vehicle number</h3>
-                    <p>Your results will show violation details, challan access, and the current payment status.</p>
+                    <h3>Instant Vehicle Lookup</h3>
+                    <p>Check pending violations, verify official QR challans, and settle dues securely without logging in.</p>
                 </div>
             {% endif %}
         </div>
     </section>
 </div>
 {% endblock %}
-
