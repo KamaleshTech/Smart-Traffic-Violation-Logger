@@ -208,8 +208,8 @@ class AppFlowTests(unittest.TestCase):
             else:
                 os.environ["DATABASE_URL"] = old_val
 
-    def test_vercel_api_entrypoint_imports_app(self):
-        module = importlib.import_module("api.index")
+    def test_root_app_exports_flask_instance(self):
+        module = importlib.import_module("app")
         self.assertTrue(hasattr(module, "app"))
 
 
